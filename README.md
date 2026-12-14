@@ -147,3 +147,20 @@ Estimated 5–10 focused development days for a basic browser MVP with Codex ass
 ## 13. First Codex task
 
 Read this README and inspect the repository. Create an implementation plan and implement M1 only. Build a functional FastAPI backend and responsive controller/camera pages, configurable camera count, unique slots, QR joining, HTTPS setup and camera preview. Add tests, Windows setup/run scripts and clear instructions for testing on two physical phones. Run available automated tests and report actual results, limitations and next steps. Do not claim synchronization is implemented until M2–M4 and real-device validation are complete. Continue with subsequent milestones only after reviewing M1.
+
+## M1 implementation plan and progress
+
+- [x] Scaffold FastAPI, SQLite, Vite pages, configuration and Windows scripts.
+- [x] Implement session creation, expiring QR join links, unique camera slots, camera preview and dashboard status.
+- [ ] Run automated tests and validate the complete flow on two physical phones; M1 remains open until this succeeds.
+- [ ] M2�M5 remain unimplemented and require review before starting.
+
+### Local setup and two-phone test
+
+Install Python 3.11 or later, Node.js and npm. In PowerShell from this repository, run `powershell -ExecutionPolicy Bypass -File scripts/setup.ps1`. For a desktop-only smoke test, run `powershell -ExecutionPolicy Bypass -File scripts/run.ps1` and open `http://127.0.0.1:8000`. Phone camera access requires trusted HTTPS; localhost HTTP is not usable from phones. Run tests with `.\.venv\Scripts\python.exe -m pytest`.
+
+For LAN testing, install mkcert locally, identify the laptop's LAN IP with `ipconfig`, and make a certificate with that IP in the SAN: `mkcert -install`, then `mkdir certs` and `mkcert -cert-file certs/lan.pem -key-file certs/lan-key.pem <LAN-IP> localhost 127.0.0.1`. Follow mkcert's platform instructions to install **only the public root CA certificate** (`mkcert -CAROOT`, file `rootCA.pem`) on each consenting phone. On iOS install its configuration profile and enable full trust in Settings > General > About > Certificate Trust Settings; on Android install the CA certificate through security settings (menus vary by version). Never distribute `rootCA-key.pem` or the server private key. Remove the trust after testing if appropriate.
+
+Run `powershell -ExecutionPolicy Bypass -File scripts/run.ps1 -Lan`, open `https://<LAN-IP>:8000` on the laptop, and create a two-camera session. Connect both phones to the same private LAN, scan the QR with each, select different slots, grant camera permission, and verify both previews, negotiated settings and dashboard statuses. Try rejecting permission and selecting an occupied slot. Keep the pages foregrounded. Record phone model, OS, browser and results; no real-device validation has been performed here. The link expires after one hour; occupied slots persist for the session, and a page reload currently requires creating a new session. Protect the join URL as a credential. M1 does not provide controller approval or reclaiming slots.
+
+Allow inbound TCP port 8000 only on the Windows Private network profile if the firewall blocks phones; do not expose the service to the public internet. LAN mode requires the certificate and binds all interfaces. Install FFmpeg and ffprobe locally for later milestones; `python scripts/check_environment.py` checks availability. The frontend needs a build after changes (`cd frontend; npm.cmd run build`). The server stores session state in `recordings/sessions.db`; set `DATABASE` to change it. Video recording, synchronization, uploads, alignment and verification are not implemented.
